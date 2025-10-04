@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  super_admin
+  admin
+  moderator
+  user
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  name        String?
+  email       String    @unique
+  age         Int
+  password    String
+  picture     String?  
+  country     String
+  region      String
+  city        String
+  postalCode  Int?  
+  isPrivate   Boolean?  @default(false)
+
+  roles        Role[]
+  messages     Message[]
+  rooms        Room[]   @relation("RoomAuthor") 
+  roomUsers    RoomToUser[]
+
+  @@map("users")
+}
+
+model Role {
+  id        Int       @id @default(autoincrement())
+  type      UserRole  @unique
+
+  users     User[]
+
+  @@map("roles")
+}
+
+model Room {
+  id        Int         @id @default(autoincrement())
+  name      String      @unique
+  author    User        @relation("RoomAuthor", fields:[authorId], references: [id], onDelete: Cascade)
+  authorId  Int
+  
+  users     RoomToUser[]
+  messages  Message[] 
+
+  @@map("rooms")
+}
+
+model RoomToUser {
+  id        Int         @id @default(autoincrement())
+  room      Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  roomId    Int
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  socketId  String?
+
+  @@unique([roomId, userId])
+  @@map("room_to_users")
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  content   String
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  senderId  Int
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  roomId    Int
+  createdAt DateTime @default(now())
+
+  @@map("messages")
+}
